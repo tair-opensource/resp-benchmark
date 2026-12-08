@@ -1,6 +1,5 @@
-import multiprocessing
-from dataclasses import dataclass
-from typing import List
+from dataclasses import asdict, dataclass
+from typing import Any, Dict
 
 import pydantic
 import redis
@@ -19,11 +18,44 @@ class Result:
         avg_latency_ms (float): Average latency in milliseconds.
         p99_latency_ms (float): 99th percentile latency in milliseconds.
         connections (int): The number of parallel connections.
+        count (int): Total completed commands recorded.
+        elapsed_seconds (float): Measurement window duration in seconds.
+        p50_latency_ms (float): 50th percentile latency in milliseconds.
+        p95_latency_ms (float): 95th percentile latency in milliseconds.
+        p999_latency_ms (float): 99.9th percentile latency in milliseconds.
+        max_latency_ms (float): Maximum observed latency in milliseconds.
+        throttled (int): Number of throttled commands ignored by latency histogram.
     """
     qps: float
     avg_latency_ms: float
     p99_latency_ms: float
     connections: int
+    count: int = 0
+    elapsed_seconds: float = 0.0
+    p50_latency_ms: float = 0.0
+    p95_latency_ms: float = 0.0
+    p999_latency_ms: float = 0.0
+    max_latency_ms: float = 0.0
+    throttled: int = 0
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+def _to_result(ret) -> Result:
+    return Result(
+        qps=ret.qps,
+        avg_latency_ms=ret.avg_latency_ms,
+        p99_latency_ms=ret.p99_latency_ms,
+        connections=ret.connections,
+        count=ret.count,
+        elapsed_seconds=ret.elapsed_seconds,
+        p50_latency_ms=ret.p50_latency_ms,
+        p95_latency_ms=ret.p95_latency_ms,
+        p999_latency_ms=ret.p999_latency_ms,
+        max_latency_ms=ret.max_latency_ms,
+        throttled=ret.throttled,
+    )
 
 
 class Benchmark:
@@ -66,8 +98,6 @@ class Benchmark:
             raise ValueError("cluster mode only supports dbid 0")
         # self.tls = tls
         self.timeout = timeout
-        if cores == "":
-            cores = f"0-{multiprocessing.cpu_count() - 1}"
         self.cores = parse_cores_string(cores)
 
     def bench(
@@ -81,6 +111,8 @@ class Benchmark:
             quiet: bool = False,
             short_connection: bool = False,
             use_lua: bool = False,
+            timestamps: bool = False,
+            report_interval_ms: int = 0,
     ) -> Result:
         """
         Runs a benchmark test with the specified parameters.
@@ -95,11 +127,15 @@ class Benchmark:
             quiet: (bool): Whether to suppress output.
             short_connection (bool): If True, create a new connection for each command and close it after use.
             use_lua (bool): If True, use lua script for generating random command.
+            timestamps (bool): Prefix progress output lines with UTC ISO-8601 timestamps (plain lines, no ANSI).
+            report_interval_ms (int): Progress report interval in milliseconds (0 for auto: 233ms TTY / 1000ms non-TTY).
         Returns:
             Result: The results of the benchmark test.
         """
         if pipeline <= 0:
             raise ValueError("pipeline must be greater than 0")
+        if report_interval_ms < 0:
+            raise ValueError("report_interval_ms must be non-negative")
         if short_connection and pipeline > 1:
             raise ValueError("short_connection mode does not support pipeline (pipeline must be 1)")
         from . import _resp_benchmark_rust_lib
@@ -124,17 +160,24 @@ class Benchmark:
             quiet=quiet,
             short_connection=short_connection,
             use_lua=use_lua,
+            timestamps=timestamps,
+            report_interval_ms=report_interval_ms,
         )
-        result = Result(
-            qps=ret.qps,
-            avg_latency_ms=ret.avg_latency_ms,
-            p99_latency_ms=ret.p99_latency_ms,
-            connections=ret.connections
-        )
+        return _to_result(ret)
 
-        return result
-
-    def load_data(self, command: str, count: int, target: int = 0, connections: int = 128, pipeline: int = 10, quiet: bool = False, short_connection: bool = False, use_lua: bool = False):
+    def load_data(
+            self,
+            command: str,
+            count: int,
+            target: int = 0,
+            connections: int = 128,
+            pipeline: int = 10,
+            quiet: bool = False,
+            short_connection: bool = False,
+            use_lua: bool = False,
+            timestamps: bool = False,
+            report_interval_ms: int = 0,
+    ) -> Result:
         """
         Load data into the Redis server using the specified command.
 
@@ -147,6 +190,8 @@ class Benchmark:
             quiet: (bool): Whether to suppress output.
             short_connection (bool): If True, create a new connection for each command and close it after use.
             use_lua (bool): If True, use lua script for generating random command.
+            timestamps (bool): Prefix progress output lines with UTC ISO-8601 timestamps.
+            report_interval_ms (int): Progress report interval in milliseconds (0 for auto).
         """
         if pipeline <= 0:
             raise ValueError("pipeline must be greater than 0")
@@ -154,7 +199,7 @@ class Benchmark:
             raise ValueError("short_connection mode does not support loading")
 
         from . import _resp_benchmark_rust_lib
-        _resp_benchmark_rust_lib.benchmark(
+        ret = _resp_benchmark_rust_lib.benchmark(
             host=self.host,
             port=self.port,
             username=self.username,
@@ -175,7 +220,10 @@ class Benchmark:
             quiet=quiet,
             short_connection=short_connection,
             use_lua=use_lua,
+            timestamps=timestamps,
+            report_interval_ms=report_interval_ms,
         )
+        return _to_result(ret)
 
     def flushall(self):
         """

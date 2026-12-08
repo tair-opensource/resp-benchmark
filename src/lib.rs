@@ -27,13 +27,27 @@ struct BenchmarkResult {
     #[pyo3(get, set)]
     pub avg_latency_ms: f64,
     #[pyo3(get, set)]
+    pub p50_latency_ms: f64,
+    #[pyo3(get, set)]
+    pub p95_latency_ms: f64,
+    #[pyo3(get, set)]
     pub p99_latency_ms: f64,
     #[pyo3(get, set)]
+    pub p999_latency_ms: f64,
+    #[pyo3(get, set)]
+    pub max_latency_ms: f64,
+    #[pyo3(get, set)]
     pub connections: u64,
+    #[pyo3(get, set)]
+    pub count: u64,
+    #[pyo3(get, set)]
+    pub elapsed_seconds: f64,
+    #[pyo3(get, set)]
+    pub throttled: u64,
 }
 
 #[pyfunction]
-#[pyo3(signature = (host, port, username, password, cluster, tls, timeout, cores, command, connections, target, pipeline, count, seconds, load, quiet, short_connection, use_lua, dbids=None))]
+#[pyo3(signature = (host, port, username, password, cluster, tls, timeout, cores, command, connections, target, pipeline, count, seconds, load, quiet, short_connection, use_lua, dbids=None, timestamps=false, report_interval_ms=0))]
 fn benchmark(
     py: Python<'_>,
     host: String,
@@ -55,6 +69,8 @@ fn benchmark(
     short_connection: bool,
     use_lua: bool,
     dbids: Option<Vec<i64>>,
+    timestamps: bool,
+    report_interval_ms: u64,
 ) -> PyResult<BenchmarkResult> {
     if pipeline == 0 {
         return Err(PyValueError::new_err("pipeline must be greater than 0"));
@@ -98,7 +114,11 @@ fn benchmark(
         target,
         seconds,
         short_connection,
+        timestamps,
+        report_interval_ms,
     };
-    let result = py.allow_threads(|| bench::do_benchmark(client_config, cores, case, load, quiet));
+    let result = py
+        .allow_threads(|| bench::do_benchmark(client_config, cores, case, load, quiet))
+        .map_err(PyValueError::new_err)?;
     Ok(result)
 }

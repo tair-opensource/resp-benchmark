@@ -244,13 +244,16 @@ end
 | `-s` | Duration in seconds (0 = unlimited) | 0 |
 | `-t` | Target QPS (0 = unlimited) | 0 |
 | `-P` | Pipeline depth | 1 |
-| `--cores` | CPU cores to use (comma-separated, e.g. `0,1,2,3`) | all |
+| `--cores` | Physical CPU core IDs or ranges (e.g. `0-3,8`); respects CPU affinity | all allowed |
 | `--cluster` | Enable Redis cluster mode | false |
 | `--load` | Load data only, skip benchmarking | false |
 | `--short-connection` | Create a new connection for each command | false |
 | `--lua` | Treat the command string as a Lua script | false |
 | `--lua-file` | Treat the command string as a path to a Lua script file | false |
-| `-q` | Quiet mode: suppress progress output | false |
+| `-q`, `--quiet` | Quiet mode: suppress progress output | false |
+| `--json` | Output final summary as JSON to stdout | false |
+| `--timestamps` | Prefix progress lines with UTC ISO-8601 timestamps (plain lines, no ANSI) | false |
+| `--interval` | Progress report interval in seconds (`0` = 0.233s TTY / 1s piped) | 0 |
 
 ## Advanced Features
 
@@ -451,9 +454,9 @@ result = bm.bench(command=lua_script, seconds=30, connections=64, use_lua=True)
 
 ```python
 print(f"QPS: {result.qps:.2f}")
-print(f"Avg Latency: {result.avg_latency_ms:.2f}ms")
-print(f"P99 Latency: {result.p99_latency_ms:.2f}ms")
-print(f"Connections: {result.connections}")
+print(f"Count: {result.count}, Elapsed: {result.elapsed_seconds:.2f}s")
+print(f"Avg: {result.avg_latency_ms:.2f}ms, P50: {result.p50_latency_ms:.2f}ms, P95: {result.p95_latency_ms:.2f}ms, P99: {result.p99_latency_ms:.2f}ms, P999: {result.p999_latency_ms:.2f}ms, Max: {result.max_latency_ms:.2f}ms")
+print(f"Connections: {result.connections}, Throttled: {result.throttled}")
 ```
 
 ## Contributing

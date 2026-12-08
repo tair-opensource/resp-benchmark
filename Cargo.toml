@@ -15,6 +15,7 @@ redis = { version = "0", features = [
     "tokio-comp",
     "cluster",
     "cluster-async",
+    "disable-client-setinfo",
     #    "tls-native-tls",
     #    "tokio-native-tls-comp",
 ] }

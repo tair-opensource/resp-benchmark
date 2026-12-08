@@ -259,13 +259,16 @@ end
 | `-s` | 持续时间/秒（0 = 无限制） | 0 |
 | `-t` | 目标 QPS（0 = 不限速） | 0 |
 | `-P` | 管道深度 | 1 |
-| `--cores` | 使用的 CPU 核心（逗号分隔，如 `0,1,2,3`） | 全部 |
+| `--cores` | 物理 CPU 核号或区间（如 `0-3,8`），遵循进程亲和性 | 允许的全部核 |
 | `--cluster` | 启用 Redis 集群模式 | false |
 | `--load` | 仅加载数据，不进行基准测试 | false |
 | `--short-connection` | 每个命令创建新连接 | false |
 | `--lua` | 将命令字符串作为 Lua 脚本执行 | false |
 | `--lua-file` | 将命令字符串作为 Lua 脚本文件路径 | false |
-| `-q` | 静默模式：不输出进度信息 | false |
+| `-q`, `--quiet` | 静默模式：不输出进度信息 | false |
+| `--json` | 以 JSON 格式输出最终汇总结果 | false |
+| `--timestamps` | 为进度行添加 UTC ISO-8601 时间戳（纯文本无 ANSI 控制码） | false |
+| `--interval` | 进度输出间隔/秒（`0` = 终端 0.233s / 管道 1s） | 0 |
 
 ## 高级功能
 

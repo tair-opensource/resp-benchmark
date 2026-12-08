@@ -21,6 +21,9 @@ pub struct SharedContext {
     // stop flag
     stop_flag: AsyncFlag,
 
+    // throttled counter
+    throttled: Arc<AtomicU64>,
+
     // histogram
     pub histogram: Arc<Histogram>,
 }
@@ -109,6 +112,7 @@ impl SharedContext {
             instant: Arc::new(RwLock::new(None)),
             max_seconds,
             stop_flag: AsyncFlag::new(),
+            throttled: Arc::new(AtomicU64::new(0)),
 
             histogram: Arc::new(Histogram::new()),
         }
@@ -120,6 +124,14 @@ impl SharedContext {
 
     pub async fn wait_stop(&mut self) {
         self.stop_flag.wait_flag().await;
+    }
+
+    pub fn record_throttled(&self, count: u64) {
+        self.throttled.fetch_add(count, Ordering::Relaxed);
+    }
+
+    pub fn throttled_count(&self) -> u64 {
+        self.throttled.load(Ordering::Relaxed)
     }
 
     pub fn start_timer(&mut self) {
