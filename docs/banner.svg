@@ -56,7 +56,7 @@
 
   <!-- Wordmark + Tagline -->
   <text x="140" y="96" class="sans wordmark">resp-benchmark</text>
-  <text x="142" y="124" class="sans tagline">High-throughput benchmark for Redis, Valkey, Tair &amp; RESP</text>
+  <text x="142" y="124" class="sans tagline">High-throughput benchmark for RESP databases (Redis, Valkey)</text>
 
   <!-- Feature Pills -->
   <g transform="translate(52, 166)">

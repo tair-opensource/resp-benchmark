@@ -1,6 +1,6 @@
 # resp-benchmark
 
-> High-throughput benchmark tool for Redis, Valkey, Tair, and any RESP-compatible database. Built in Rust (Tokio + PyO3) with CLI and Python bindings.
+> High-throughput benchmark tool for RESP-compatible databases (Redis, Valkey, Tair, and more). Built in Rust (Tokio + PyO3) with CLI and Python bindings.
 
 - Repository: https://github.com/tair-opensource/resp-benchmark
 - PyPI: https://pypi.org/project/resp-benchmark/

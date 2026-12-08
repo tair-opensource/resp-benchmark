@@ -1,7 +1,7 @@
 # resp-benchmark
 
 <p align="center">
-  <strong>A high-performance benchmark tool for Redis, Valkey, Tair, and any RESP-compatible database</strong>
+  <strong>A high-performance benchmark tool for RESP-compatible databases (Redis, Valkey, Tair, and more)</strong>
 </p>
 
 <p align="center">
