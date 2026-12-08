@@ -9,6 +9,9 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/tair-opensource/resp-benchmark/actions/workflows/CI.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/tair-opensource/resp-benchmark/CI.yml?label=CI" alt="CI">
+  </a>
   <a href="https://pypi.org/project/resp-benchmark/">
     <img src="https://img.shields.io/pypi/v/resp-benchmark?color=%231772b4&label=PyPI&logo=pypi" alt="PyPI Version">
   </a>
@@ -27,44 +30,35 @@
   <a href="README.md">English</a> | 中文
 </p>
 
+![resp-benchmark](./docs/banner.svg)
+
 ---
 
 ## 为什么不用 redis-benchmark？
 
-`redis-benchmark` 是 Redis 自带的基准测试工具，适合做快速冒烟测试，但其设计在很多场景下会产生**不真实的结果**。`resp-benchmark` 就是为了解决这些问题而构建的：
-
 | | redis-benchmark | resp-benchmark |
 |---|---|---|
-| **请求数据** | 每次发送**完全相同的字节**。例如 `redis-benchmark -t SET` 会对所有 key 反复写入相同的 value，这与真实业务流量的特征完全不同——生产环境中每个 key 对应的 value 往往各不相同、大小各异。使用相同数据测出的结果无法反映服务端在面对多样化数据时的真实表现。 | 每个请求通过占位符（如 `{key uniform 100000} {value 64}`）生成**不同的键和值**，更贴近真实业务流量，测试结果更具参考价值。 |
-| **键访问模式** | 仅支持 `-r` 标志的随机序号。无法模拟热点键负载或真实的读取模式。 | 三种内置分布：**uniform**（等概率随机）、**zipfian**（热点键，指数 1.03，模拟生产环境的缓存访问规律）、**sequence**（顺序递增，适合批量导入数据）。 |
-| **命令灵活性** | 只能从内置的 `-t` 列表中选择少量预定义命令（如 `SET`、`GET`、`LPUSH`），无法自由组合参数，也无法测试自定义命令或模块命令。 | 命令完全由用户拼写，任意 RESP 命令均可直接测试——包括模块命令、`EVALSHA`、多参数命令等。配合占位符和 Lua 脚本，还能实现条件分支、JSON 编码等复杂场景。 |
-| **集群模式** | 由于使用固定键，所有请求落入同一个哈希槽，只有集群中的一个节点在干活。测试结果反映的是单节点性能，而非集群吞吐。 | 生成的键均匀分布到**所有哈希槽**，集群中的每个节点都按比例承担流量，测试结果是真正的集群整体吞吐。 |
-| **Python API** | 仅有命令行。难以集成到自动化测试流水线，也不方便用代码分析结果。 | 完整的 Python 库（`from resp_benchmark import Benchmark`），方便编写多阶段测试脚本、接入 CI/CD、用代码对比分析结果。 |
-| **Lua 脚本** | 不支持。 | 支持 Lua 脚本，通过 `bench.key()`、`bench.value()`、`bench.rand()` 生成动态命令，可以包含条件分支、JSON 编码等复杂逻辑。 |
-| **连接数调优** | 需要手动猜测 `-c` 的值。连接太少则服务端没有被充分利用，太多则浪费在上下文切换上。 | **自动扩展**（`-c 0`）：从 1 个连接开始，逐步翻倍，当吞吐不再增长（增幅 < 30%）时锁定最优连接数，无需手动调参。 |
-| **短连接测试** | 不支持。 | `--short-connection` 模式为**每条命令**创建并销毁一条 TCP 连接，用于测量连接建立开销——这对测试代理层（如 Twemproxy、Codis）和连接池性能至关重要。 |
-
-## 目录
-
-- [安装](#安装)
-- [快速开始](#快速开始)
-- [命令语法](#命令语法)
-- [Lua 脚本支持](#lua-脚本支持)
-- [命令行选项](#命令行选项)
-- [高级功能](#高级功能)
-- [性能调优建议](#性能调优建议)
-- [完整示例](#完整示例)
-- [Python 库 API](#python-库-api)
-- [贡献](#贡献)
-- [许可证](#许可证)
+| **请求数据** | 每次发送相同字节 | 逐请求生成不同 key 和随机 value |
+| **键分布** | 仅 `-r` 随机序号 | 内置 `uniform`、`zipfian`（热点键）、`sequence`（灌数） |
+| **命令能力** | 受限于内置 `-t` 列表 | 任意 RESP 命令 + Lua 5.4 脚本（含分支与 `json.encode`） |
+| **集群压测** | 固定键只打单个槽位 | 键均匀分布到全部哈希槽，测真实集群吞吐 |
+| **自动化** | 仅命令行文本 | Python API、`--json`、无 ANSI 管道日志、自动扩连接（`-c 0`）、短连接 |
 
 ## 安装
+
+### 面向开发者
 
 ```bash
 pip install resp-benchmark
 ```
 
-需要 Python 3.9+。macOS 和 Linux 提供预编译安装包。
+需要 Python 3.9+。Linux、macOS 和 Windows 均提供预编译安装包。
+
+### 面向 AI Agent
+
+`resp-benchmark` 提供符合 [llms.txt](https://llmstxt.org/) 标准的单文件机读参考文档，便于各类编码 Agent 直接准确调用：
+
+- **Agent 文档（`llms.txt`）**：`https://raw.githubusercontent.com/tair-opensource/resp-benchmark/main/llms.txt`（[本地文件](./llms.txt)）
 
 ## 快速开始
 
@@ -75,11 +69,11 @@ pip install resp-benchmark
 resp-benchmark -s 10 "SET {key uniform 100000} {value 64}"
 
 # 先加载 100 万条数据，再测试读取
-resp-benchmark --load -n 1000000 "SET {key sequence 100000} {value 64}"
-resp-benchmark -s 10 "GET {key uniform 100000}"
+resp-benchmark --load -n 1000000 "SET {key sequence 1000000} {value 64}"
+resp-benchmark -s 10 "GET {key uniform 1000000}"
 
-# 128 连接，管道深度 10，持续 30 秒
-resp-benchmark -c 128 -P 10 -s 30 "SET {key uniform 1000000} {value 128}"
+# 128 连接，管道深度 10，持续 30 秒，并输出 JSON 汇总
+resp-benchmark -c 128 -P 10 -s 30 --json "SET {key uniform 1000000} {value 128}"
 
 # 使用内联 Lua 脚本
 resp-benchmark --lua -s 10 "local key = bench.key(10000, 'uniform', 'test'); function generate() return {'SET', key(), bench.value(64)()} end"
@@ -325,6 +319,18 @@ resp-benchmark -P 10 -c 128 -s 30 "SET {key uniform 100000} {value 64}"
 resp-benchmark --cluster -h cluster-endpoint -p 7000 -s 30 "SET {key uniform 100000} {value 64}"
 ```
 
+### 脚本与自动化输出
+
+当标准输出被重定向或通过管道捕获时，`resp-benchmark` 会自动关闭 ANSI 颜色与光标覆写控制码，并默认按 1 秒间隔输出纯文本进度行。自动化与 CI 场景可直接配合 `--json` 或 `--timestamps` + `--interval`：
+
+```bash
+# 结构化 JSON 汇总（含 qps、count、elapsed_seconds、avg/p50/p95/p99/p999/max_latency_ms、throttled）
+resp-benchmark -c 64 -s 30 --json "GET {key uniform 1000000}"
+
+# 带 UTC 时间戳的 0.5 秒周期时间序列日志
+resp-benchmark -c 64 -s 30 --timestamps --interval 0.5 "GET {key uniform 1000000}"
+```
+
 ### 短连接模式
 
 为每条命令创建并关闭一条 TCP 连接，用于测量连接建立开销。这对测试代理层（如 Twemproxy、Codis）或连接池性能至关重要。
@@ -469,9 +475,9 @@ result = bm.bench(command=lua_script, seconds=30, connections=64, use_lua=True)
 
 ```python
 print(f"QPS: {result.qps:.2f}")
-print(f"平均延迟: {result.avg_latency_ms:.2f}ms")
-print(f"P99 延迟: {result.p99_latency_ms:.2f}ms")
-print(f"连接数: {result.connections}")
+print(f"完成数: {result.count}, 耗时: {result.elapsed_seconds:.2f}s")
+print(f"Avg: {result.avg_latency_ms:.2f}ms, P50: {result.p50_latency_ms:.2f}ms, P95: {result.p95_latency_ms:.2f}ms, P99: {result.p99_latency_ms:.2f}ms, P999: {result.p999_latency_ms:.2f}ms, Max: {result.max_latency_ms:.2f}ms")
+print(f"连接数: {result.connections}, 限流忽略数: {result.throttled}")
 ```
 
 ## 贡献

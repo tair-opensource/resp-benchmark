@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 264" width="1120" height="264" role="img" aria-label="resp-benchmark">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#131C2E"/>
+      <stop offset="100%" stop-color="#172236"/>
+    </linearGradient>
+    <radialGradient id="glowLeft" cx="18%" cy="40%" r="48%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRight" cx="84%" cy="55%" r="42%">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="markGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="barGrad" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94A3B8" fill-opacity="0.10"/>
+    </pattern>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+      .wordmark { font-size: 44px; font-weight: 800; fill: #F8FAFC; letter-spacing: -0.03em; }
+      .tagline { font-size: 16px; font-weight: 400; fill: #94A3B8; }
+      .pill-text { font-size: 12px; font-weight: 500; fill: #CBD5E1; }
+      .term-cmd { font-size: 12px; fill: #E2E8F0; }
+      .term-dim { font-size: 11.5px; fill: #64748B; }
+      .term-ok { font-size: 12px; font-weight: 600; fill: #34D399; }
+      .term-accent { font-size: 12px; font-weight: 600; fill: #38BDF8; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0.75" y="0.75" width="1118.5" height="262.5" rx="14" fill="url(#bg)" stroke="#293548" stroke-width="1.5"/>
+  <rect x="1.5" y="1.5" width="1117" height="261" rx="13" fill="url(#dots)"/>
+  <rect x="1.5" y="1.5" width="1117" height="261" rx="13" fill="url(#glowLeft)"/>
+  <rect x="1.5" y="1.5" width="1117" height="261" rx="13" fill="url(#glowRight)"/>
+
+  <!-- ================= LEFT: BRAND LOCKUP ================= -->
+  <!-- Emblem -->
+  <g transform="translate(52, 54)">
+    <rect width="68" height="68" rx="16" fill="#17243A" stroke="url(#markGrad)" stroke-width="2"/>
+    <!-- Ascending throughput bars + speed bolt -->
+    <rect x="15" y="38" width="8" height="16" rx="2.5" fill="#38BDF8" fill-opacity="0.45"/>
+    <rect x="27" y="28" width="8" height="26" rx="2.5" fill="#38BDF8" fill-opacity="0.75"/>
+    <rect x="39" y="18" width="8" height="36" rx="2.5" fill="url(#barGrad)"/>
+    <path d="M54 14 L45 31 H52 L48 45 L59 27 H52 Z" fill="#F8FAFC"/>
+  </g>
+
+  <!-- Wordmark + Tagline -->
+  <text x="140" y="96" class="sans wordmark">resp-benchmark</text>
+  <text x="142" y="124" class="sans tagline">High-throughput benchmark for Redis, Valkey, Tair &amp; RESP</text>
+
+  <!-- Feature Pills -->
+  <g transform="translate(52, 166)">
+    <g>
+      <rect width="108" height="30" rx="15" fill="#1B263B" stroke="#2D3E58" stroke-width="1"/>
+      <circle cx="16" cy="15" r="4" fill="#38BDF8"/>
+      <text x="27" y="19" class="sans pill-text">Rust + Tokio</text>
+    </g>
+    <g transform="translate(118, 0)">
+      <rect width="104" height="30" rx="15" fill="#1B263B" stroke="#2D3E58" stroke-width="1"/>
+      <circle cx="16" cy="15" r="4" fill="#60A5FA"/>
+      <text x="27" y="19" class="sans pill-text">Python API</text>
+    </g>
+    <g transform="translate(232, 0)">
+      <rect width="164" height="30" rx="15" fill="#1B263B" stroke="#2D3E58" stroke-width="1"/>
+      <circle cx="16" cy="15" r="4" fill="#818CF8"/>
+      <text x="27" y="19" class="sans pill-text">Lua 5.4 &amp; Templates</text>
+    </g>
+    <g transform="translate(406, 0)">
+      <rect width="102" height="30" rx="15" fill="#1B263B" stroke="#2D3E58" stroke-width="1"/>
+      <circle cx="16" cy="15" r="4" fill="#34D399"/>
+      <text x="27" y="19" class="sans pill-text">JSON &amp; CLI</text>
+    </g>
+  </g>
+
+  <!-- ================= RIGHT: MINI TERMINAL IDENTITY CARD ================= -->
+  <g transform="translate(626, 42)">
+    <rect width="444" height="180" rx="12" fill="#0B1220" stroke="#293852" stroke-width="1.3"/>
+    <!-- Window header -->
+    <path d="M 0 12 Q 0 0 12 0 H 432 Q 444 0 444 12 V 32 H 0 Z" fill="#141F33"/>
+    <line x1="0" y1="32" x2="444" y2="32" stroke="#23324B" stroke-width="1"/>
+    <circle cx="18" cy="16" r="4.5" fill="#F87171" fill-opacity="0.85"/>
+    <circle cx="34" cy="16" r="4.5" fill="#FBBF24" fill-opacity="0.85"/>
+    <circle cx="50" cy="16" r="4.5" fill="#34D399" fill-opacity="0.85"/>
+    <text x="222" y="20" text-anchor="middle" class="mono term-dim">resp-benchmark</text>
+
+    <!-- Terminal lines -->
+    <text x="18" y="58" class="mono term-accent">$</text>
+    <text x="32" y="58" class="mono term-cmd">resp-benchmark -c 64 -s 30 \</text>
+    <text x="32" y="76" class="mono term-cmd">"GET {key zipfian 1000000}"</text>
+
+    <line x1="18" y1="92" x2="426" y2="92" stroke="#1E293B" stroke-width="1"/>
+
+    <!-- Live telemetry summary -->
+    <text x="18" y="114" class="mono term-dim">qps:</text>
+    <text x="52" y="114" class="mono term-ok">428610</text>
+    <text x="114" y="114" class="mono term-dim">avg:</text>
+    <text x="148" y="114" class="mono term-accent">0.14ms</text>
+    <text x="206" y="114" class="mono term-dim">p99:</text>
+    <text x="240" y="114" class="mono term-accent">0.32ms</text>
+    <text x="298" y="114" class="mono term-dim">max:</text>
+    <text x="332" y="114" class="mono term-cmd">1.4ms</text>
+
+    <!-- Stylized latency distribution bars -->
+    <g transform="translate(18, 130)">
+      <rect x="0" y="18" width="18" height="16" rx="3" fill="#38BDF8" fill-opacity="0.35"/>
+      <rect x="24" y="8" width="18" height="26" rx="3" fill="#38BDF8" fill-opacity="0.65"/>
+      <rect x="48" y="0" width="18" height="34" rx="3" fill="#38BDF8"/>
+      <rect x="72" y="5" width="18" height="29" rx="3" fill="#38BDF8" fill-opacity="0.85"/>
+      <rect x="96" y="13" width="18" height="21" rx="3" fill="#38BDF8" fill-opacity="0.65"/>
+      <rect x="120" y="21" width="18" height="13" rx="3" fill="#818CF8" fill-opacity="0.65"/>
+      <rect x="144" y="26" width="18" height="8" rx="3" fill="#818CF8" fill-opacity="0.45"/>
+      <rect x="168" y="30" width="18" height="4" rx="3" fill="#34D399" fill-opacity="0.55"/>
+      <text x="408" y="30" text-anchor="end" class="mono term-dim">pip install resp-benchmark</text>
+    </g>
+  </g>
+</svg>

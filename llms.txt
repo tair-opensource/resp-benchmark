@@ -1,0 +1,160 @@
+# resp-benchmark
+
+> High-throughput benchmark tool for Redis, Valkey, Tair, and any RESP-compatible database. Built in Rust (Tokio + PyO3) with CLI and Python bindings.
+
+- Repository: https://github.com/tair-opensource/resp-benchmark
+- PyPI: https://pypi.org/project/resp-benchmark/
+- English README: https://raw.githubusercontent.com/tair-opensource/resp-benchmark/main/README.md
+- Chinese README: https://raw.githubusercontent.com/tair-opensource/resp-benchmark/main/README_zh.md
+
+## Install
+
+```bash
+pip install resp-benchmark
+```
+
+Requires Python 3.9+. Prebuilt wheels are published for Linux, macOS, and Windows.
+
+## Quick Commands
+
+```bash
+# Load 1M sequential keys (64-byte random alphanumeric values)
+resp-benchmark --load -n 1000000 -c 128 -P 10 "SET {key sequence 1000000} {value 64}"
+
+# Uniform random GET for 30s, output structured JSON (recommended for scripts & agents)
+resp-benchmark -h 127.0.0.1 -p 6379 -c 64 -s 30 --json "GET {key uniform 1000000}"
+
+# Rate-limited benchmark with 1s UTC-timestamped plain progress lines (no ANSI escapes)
+resp-benchmark -c 32 -t 10000 -s 60 --timestamps --interval 1 "GET {key zipfian 1000000}"
+
+# Pin to physical CPU cores (safe inside taskset / cgroup cpuset)
+resp-benchmark --cores 0-3 -c 64 -s 30 --json "SET {key uniform 100000} {value 128}"
+
+# Multi-DB balanced request quota
+resp-benchmark --dbid 0-2,255 -c 16 -n 100000 --json "SET {key sequence 100000} {value 64}"
+
+# Inline Lua script (--lua is a boolean flag; script is the positional `command` arg)
+resp-benchmark --lua -c 32 -s 10 --json "local k = bench.key(10000, 'uniform', 'k'); local v = bench.value(64); function generate() return {'SET', k(), v()} end"
+
+# Lua script file (--lua-file is a boolean flag; path is the positional `command` arg)
+resp-benchmark --lua-file -c 32 -s 10 --json workloads/hello.lua
+```
+
+## CLI Options
+
+| Flag | Description | Default |
+| --- | --- | --- |
+| `-h <host>` | Server hostname | `127.0.0.1` |
+| `-p <port>` | Server port | `6379` |
+| `-u <username>` | ACL username (use with `-a`) | `""` |
+| `-a <password>` | Auth password | `""` |
+| `--dbid <spec>` | Database IDs or inclusive ranges (`0,1,2,255` or `0-2,255`). Finite `-n` quotas split evenly | `0` |
+| `-c <clients>` | Parallel connections (`0` = auto-scale until QPS gain < 30%) | `0` |
+| `--cores <spec>` | Physical CPU core IDs or ranges (`0-3,8`). Defaults to all cores in process CPU affinity mask | affinity mask |
+| `--cluster` | Enable Redis Cluster mode (only supports `--dbid 0`) | `false` |
+| `-n <requests>` | Total requests (`0` = unlimited; required `> 0` with `--load`) | `0` |
+| `-s <seconds>` | Duration in seconds (`0` = unlimited) | `0` |
+| `-t <target>` | Target QPS across all connections (`0` = unlimited; respects `-P` pipeline depth) | `0` |
+| `-P <pipeline>` | Pipeline depth (`>= 1`) | `1` |
+| `--load` | Data loading mode (requires `-n > 0`) | `false` |
+| `--short-connection` | New TCP connection per command (requires `-P 1`; incompatible with `--load`) | `false` |
+| `--lua` | Treat positional `command` as inline Lua 5.4 script | `false` |
+| `--lua-file` | Treat positional `command` as path to Lua 5.4 script file | `false` |
+| `-q`, `--quiet` | Suppress progress output | `false` |
+| `--json` | Emit single JSON summary object on stdout (implies quiet progress) | `false` |
+| `--timestamps` | Prefix progress lines with UTC ISO-8601 timestamps (plain lines, no ANSI) | `false` |
+| `--interval <sec>` | Progress interval in seconds (`0` = 0.233s TTY / 1s non-TTY) | `0` |
+| `-v`, `--version` | Print installed package version | - |
+
+## Placeholder Syntax
+
+Placeholders live inside `{...}` in the positional `command` string. Literal prefixes/suffixes around placeholders are supported (e.g. `fast_{key uniform 16}`).
+
+- `{key uniform N}`: random key formatted as `key_{:010}` from `key_0000000000` to `key_{N-1}` (10-digit zero-padded; widens naturally if `N > 10^10`).
+- `{key sequence N}`: atomic sequential key `0 .. N-1` wrapping around, formatted as `key_{:010}`.
+- `{key zipfian N}`: Zipfian key distribution (exponent `1.03`), formatted as `key_{:010}`.
+- `{value N}`: per-request random alphanumeric string of `N` bytes (high entropy, ~1.04x compressibility).
+- `{rand N}`: random integer in `[0, N-1]`.
+- `{range N W}`: random range start in `[0, N-1]` and `min(start + W, N-1)`.
+
+## Lua 5.4 Script API
+
+Every script passed with `--lua` or `--lua-file` must define a global `generate()` function returning a Lua array (table) of strings representing one Redis command:
+
+```lua
+local key_gen = bench.key(100000, "uniform", "my_key")
+local val_gen = bench.value(64)
+local rnd_gen = bench.rand(100)
+
+function generate()
+    if rnd_gen() < 20 then
+        return { "SET", "prefix:" .. key_gen(), val_gen() }
+    end
+    return { "GET", "prefix:" .. key_gen() }
+end
+```
+
+Injected globals:
+- `bench.key(range, distribution, name)`: `distribution` is `"uniform"`, `"sequence"`, or `"zipfian"`; returns callable userdata producing raw integer string (`"0"`, `"1"`, ... — note: no `key_` prefix). Same `name` shares state across worker threads.
+- `bench.value(size)`: returns callable userdata generating a random `size`-byte alphanumeric string.
+- `bench.rand(range)`: returns callable userdata generating a random integer in `[0, range-1]`.
+- `json.encode(table)`: serializes a Lua table to a JSON string.
+
+## Python Library API
+
+```python
+from resp_benchmark import Benchmark
+
+bm = Benchmark(
+    host="127.0.0.1",
+    port=6379,
+    username="",
+    password="",
+    cluster=False,
+    timeout=30,
+    cores="",       # "" = process CPU affinity mask; or e.g. "0-3,8"
+    dbid="0",       # e.g. "0-2,255"
+)
+
+load_res = bm.load_data(
+    command="SET {key sequence 1000000} {value 64}",
+    count=1000000,
+    connections=128,
+    pipeline=10,
+    quiet=True,
+)
+
+res = bm.bench(
+    command="GET {key uniform 1000000}",
+    connections=64,
+    pipeline=1,
+    count=0,
+    target=0,
+    seconds=30,
+    quiet=True,
+    short_connection=False,
+    use_lua=False,
+    timestamps=False,
+    report_interval_ms=0,
+)
+print(res.to_dict())
+```
+
+`Result` fields (and `--json` keys, plus `command` and `dbids` in `--json`):
+- `qps` (`float`)
+- `count` (`int`): completed commands recorded
+- `elapsed_seconds` (`float`)
+- `connections` (`int`)
+- `avg_latency_ms` (`float`): exact mean from summed microseconds
+- `p50_latency_ms`, `p95_latency_ms`, `p99_latency_ms`, `p999_latency_ms` (`float`): histogram percentiles (buckets up to 1000s)
+- `max_latency_ms` (`float`): exact maximum observed latency
+- `throttled` (`int`): commands skipped due to `THROTTLED: insufficient capacity unit`
+
+## Important Behavior & Constraints
+
+- **Script/Agent friendly output**: When stdout is not a TTY (piped/captured), ANSI color and cursor escape codes are automatically omitted and progress defaults to 1s intervals. Prefer `--json` for machine parsing.
+- **CPU affinity**: `--cores` matches physical CPU IDs against `sched_getaffinity`. Inside `taskset` or cgroup `cpuset`, pass physical IDs within the allowed mask or omit `--cores`.
+- **Pipeline latency**: When `-P > 1`, recorded latency is the round-trip duration of the entire pipeline batch.
+- **Rate limiting**: `-t` limits total commands per second across all connections and accounts for `-P` pipeline depth.
+- **Handshake**: `CLIENT SETINFO` is disabled during connection setup to avoid spurious handshake errors on older Redis/Tair servers.
+- **Validation limits**: `--load` requires `-n > 0`; `--cluster` only supports `--dbid 0`; `--short-connection` requires `-P 1` and cannot be combined with `--load`.

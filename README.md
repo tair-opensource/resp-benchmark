@@ -9,6 +9,9 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/tair-opensource/resp-benchmark/actions/workflows/CI.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/tair-opensource/resp-benchmark/CI.yml?label=CI" alt="CI">
+  </a>
   <a href="https://pypi.org/project/resp-benchmark/">
     <img src="https://img.shields.io/pypi/v/resp-benchmark?color=%231772b4&label=PyPI&logo=pypi" alt="PyPI Version">
   </a>
@@ -27,29 +30,35 @@
   English | <a href="README_zh.md">中文</a>
 </p>
 
+![resp-benchmark](./docs/banner.svg)
+
 ---
 
-## Table of Contents
+## Why not redis-benchmark?
 
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-- [Command Syntax](#command-syntax)
-- [Lua Script Support](#lua-script-support)
-- [Command Line Options](#command-line-options)
-- [Advanced Features](#advanced-features)
-- [Performance Tips](#performance-tips)
-- [Examples](#examples)
-- [Python Library API](#python-library-api)
-- [Contributing](#contributing)
-- [License](#license)
+| | redis-benchmark | resp-benchmark |
+|---|---|---|
+| **Payloads** | Repeats identical bytes | Fresh random keys and values per request |
+| **Distributions** | Uniform `-r` only | `uniform`, `zipfian` (hot keys), `sequence` (`--load`) |
+| **Commands** | Limited built-in `-t` set | Any RESP command + Lua 5.4 (`bench.key`, `json.encode`) |
+| **Cluster** | Fixed key hits a single slot | Keys spread across all hash slots |
+| **Automation** | CLI text only | Python API, `--json`, ANSI-free logs, auto-connections (`-c 0`), `--short-connection` |
 
 ## Installation
+
+### For Humans
 
 ```bash
 pip install resp-benchmark
 ```
 
-Requires Python 3.9+. Prebuilt wheels are available for macOS and Linux.
+Requires Python 3.9+. Prebuilt wheels are available for Linux, macOS, and Windows.
+
+### For LLM Agents
+
+`resp-benchmark` provides a single-file, machine-readable reference following the [llms.txt](https://llmstxt.org/) standard:
+
+- **Agent reference (`llms.txt`)**: `https://raw.githubusercontent.com/tair-opensource/resp-benchmark/main/llms.txt` ([local file](./llms.txt))
 
 ## Quick Start
 
@@ -60,11 +69,11 @@ Requires Python 3.9+. Prebuilt wheels are available for macOS and Linux.
 resp-benchmark -s 10 "SET {key uniform 100000} {value 64}"
 
 # Load 1M key-value pairs, then benchmark reads
-resp-benchmark --load -n 1000000 "SET {key sequence 100000} {value 64}"
-resp-benchmark -s 10 "GET {key uniform 100000}"
+resp-benchmark --load -n 1000000 "SET {key sequence 1000000} {value 64}"
+resp-benchmark -s 10 "GET {key uniform 1000000}"
 
-# 128 connections, pipeline depth 10, run 30 seconds
-resp-benchmark -c 128 -P 10 -s 30 "SET {key uniform 1000000} {value 128}"
+# 128 connections, pipeline depth 10, run 30 seconds, emit JSON summary
+resp-benchmark -c 128 -P 10 -s 30 --json "SET {key uniform 1000000} {value 128}"
 
 # Using Lua script inline
 resp-benchmark --lua -s 10 "local key = bench.key(10000, 'uniform', 'test'); function generate() return {'SET', key(), bench.value(64)()} end"
@@ -308,6 +317,18 @@ Automatically distribute requests across all cluster nodes based on key hash slo
 
 ```bash
 resp-benchmark --cluster -h cluster-endpoint -p 7000 -s 30 "SET {key uniform 100000} {value 64}"
+```
+
+### Script & CI Output
+
+When stdout is redirected or piped, `resp-benchmark` automatically disables ANSI color and cursor-overwrite escape codes and logs clean lines every 1s by default. Use `--json` for structured output, or `--timestamps` with `--interval` for time-series logs:
+
+```bash
+# Machine-readable summary (qps, count, elapsed_seconds, avg/p50/p95/p99/p999/max_latency_ms, throttled)
+resp-benchmark -c 64 -s 30 --json "GET {key uniform 1000000}"
+
+# UTC-timestamped progress every 0.5s
+resp-benchmark -c 64 -s 30 --timestamps --interval 0.5 "GET {key uniform 1000000}"
 ```
 
 ### Short Connection Mode
